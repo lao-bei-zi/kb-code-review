@@ -115,11 +115,11 @@ class GitService(ABC):
     async def close(self) -> None:
         """释放底层 HTTP 连接等资源。默认无操作，需要时由子类覆盖。"""
 
-    # ------------------------------------------------------------------ 账号
+    # ------------------------------------------------------------------ 账号（可选能力）
 
-    @abstractmethod
     async def get_authenticated_user(self) -> User:
-        """返回当前凭证对应的账号，用于启动时的连通性/权限自检。"""
+        """返回当前凭证对应的账号，用于启动时的连通性/权限自检。默认不支持。"""
+        raise UnsupportedFeatureError(f"{type(self).__name__} 不支持获取账号信息")
 
     # ------------------------------------------------------------------ 仓库与引用
 
@@ -202,13 +202,14 @@ class GitService(ABC):
         抛 ``UnsupportedFeatureError``。
         """
 
-    # ------------------------------------------------------------------ 合并请求
+    # ------------------------------------------------------------------ 合并请求（可选能力）
+    # 以下能力并非所有实现（如本地仓库）都提供，默认抛 UnsupportedFeatureError，
+    # 支持该能力的实现（如 Gitee / GitHub）再覆盖。
 
-    @abstractmethod
     async def get_pull_request(self, number: int) -> PullRequest:
-        """按编号获取 PR/MR。"""
+        """按编号获取 PR/MR。默认不支持。"""
+        raise UnsupportedFeatureError(f"{type(self).__name__} 不支持获取 PR 详情（#{number}）")
 
-    @abstractmethod
     async def list_pull_requests(
         self,
         *,
@@ -216,19 +217,23 @@ class GitService(ABC):
         source_branch: str | None = None,
         limit: int = 50,
     ) -> list[PullRequest]:
-        """列出 PR。``source_branch`` 可用于按分支过滤，便于 Webhook 重放/兜底轮询。"""
+        """列出 PR。``source_branch`` 可用于按分支过滤，便于 Webhook 重放/兜底轮询。默认不支持。"""
+        raise UnsupportedFeatureError(f"{type(self).__name__} 不支持列出 PR")
 
-    @abstractmethod
     async def get_pull_request_diff(self, number: int, *, include_patch: bool = True) -> Diff:
-        """获取 PR 的变更集（等价于三点 diff，但优先走平台专用端点以复用 patch）。"""
+        """获取 PR 的变更集（等价于三点 diff，但优先走平台专用端点以复用 patch）。默认不支持。"""
+        raise UnsupportedFeatureError(
+            f"{type(self).__name__} 不支持获取 PR 变更集（#{number}）"
+        )
 
-    @abstractmethod
     async def get_pull_request_commits(self, number: int) -> list[Commit]:
-        """获取 PR 内的提交列表。"""
+        """获取 PR 内的提交列表。默认不支持。"""
+        raise UnsupportedFeatureError(
+            f"{type(self).__name__} 不支持获取 PR 提交列表（#{number}）"
+        )
 
-    # ------------------------------------------------------------------ 评审回写
+    # ------------------------------------------------------------------ 评审回写（可选能力）
 
-    @abstractmethod
     async def submit_review(
         self,
         number: int,
@@ -236,25 +241,32 @@ class GitService(ABC):
         *,
         commit_sha: str | None = None,
     ) -> ReviewResult:
-        """提交评审：总体评论 + 行级评论 + 评审结论（评论/通过/要求修改）。
+        """提交评审：总体评论 + 行级评论 + 评审结论（评论/通过/要求修改）。默认不支持。
 
         Args:
             commit_sha: 行级评论锚定的 head sha；``None`` 时用当前 PR head，
                 增量评审应显式传入以避免评论错位。
         """
+        raise UnsupportedFeatureError(
+            f"{type(self).__name__} 不支持提交评审（#{number}）"
+        )
 
-    @abstractmethod
     async def list_review_comments(self, number: int) -> list[ReviewCommentRecord]:
-        """列出 PR 上已有的评论，用于增量评审去重与状态回读。"""
+        """列出 PR 上已有的评论，用于增量评审去重与状态回读。默认不支持。"""
+        raise UnsupportedFeatureError(
+            f"{type(self).__name__} 不支持读取评审评论（#{number}）"
+        )
 
-    @abstractmethod
     async def reply_to_review_comment(
         self,
         number: int,
         comment_id: str,
         body: str,
     ) -> ReviewCommentRecord:
-        """在已有评论下追加回复。"""
+        """在已有评论下追加回复。默认不支持。"""
+        raise UnsupportedFeatureError(
+            f"{type(self).__name__} 不支持回复评审评论（#{comment_id}）"
+        )
 
     # ------------------------------------------------------------------ 可选能力
     # 以下能力并非所有平台都提供，默认抛 UnsupportedFeatureError，

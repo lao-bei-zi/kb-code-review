@@ -33,13 +33,8 @@ from ..models import (
     Commit,
     Diff,
     FileDiff,
-    PullRequest,
-    PullRequestState,
     Repository,
     RepositoryRef,
-    ReviewCommentRecord,
-    ReviewResult,
-    ReviewSubmission,
     TreeEntry,
     TreeEntryType,
     User,
@@ -443,11 +438,6 @@ class LocalGitService(GitService):
             for entry, additions, deletions, binary, patch in rows
         )
 
-    # ------------------------------------------------------------------ 账号（平台能力）
-
-    async def get_authenticated_user(self) -> User:
-        raise self._unsupported("账号信息（get_authenticated_user）")
-
     # ------------------------------------------------------------------ 仓库与引用
 
     async def get_repository(self) -> Repository:
@@ -647,48 +637,6 @@ class LocalGitService(GitService):
         end = line_end if line_end is not None else len(lines)
         return "".join(lines[start - 1 : end])
 
-    # ------------------------------------------------------------------ 合并请求（平台能力）
-
-    async def get_pull_request(self, number: int) -> PullRequest:
-        raise self._unsupported(f"合并请求（get_pull_request，#{number}）")
-
-    async def list_pull_requests(
-        self,
-        *,
-        state: PullRequestState = PullRequestState.OPEN,
-        source_branch: str | None = None,
-        limit: int = 50,
-    ) -> list[PullRequest]:
-        raise self._unsupported("合并请求列表（list_pull_requests）")
-
-    async def get_pull_request_diff(self, number: int, *, include_patch: bool = True) -> Diff:
-        raise self._unsupported(f"PR 变更集（get_pull_request_diff，#{number}）")
-
-    async def get_pull_request_commits(self, number: int) -> list[Commit]:
-        raise self._unsupported(f"PR 提交列表（get_pull_request_commits，#{number}）")
-
-    # ------------------------------------------------------------------ 评审回写（平台能力）
-
-    async def submit_review(
-        self,
-        number: int,
-        submission: ReviewSubmission,
-        *,
-        commit_sha: str | None = None,
-    ) -> ReviewResult:
-        raise self._unsupported(f"评审回写（submit_review，#{number}）")
-
-    async def list_review_comments(self, number: int) -> list[ReviewCommentRecord]:
-        raise self._unsupported(f"评论列表（list_review_comments，#{number}）")
-
-    async def reply_to_review_comment(
-        self,
-        number: int,
-        comment_id: str,
-        body: str,
-    ) -> ReviewCommentRecord:
-        raise self._unsupported(f"评论回复（reply_to_review_comment，#{comment_id}）")
-
     # ------------------------------------------------------------------ 可选能力
 
     async def create_branch(self, name: str, *, from_ref: str | None = None) -> Branch:
@@ -697,10 +645,6 @@ class LocalGitService(GitService):
         return await self.get_branch(name)
 
     # ------------------------------------------------------------------ 其他
-
-    @staticmethod
-    def _unsupported(feature: str) -> UnsupportedFeatureError:
-        return UnsupportedFeatureError(f"本地 GitService 不支持 {feature}，请使用对应平台的实现")
 
     def _parse_commit(self, record: str) -> Commit:
         sha, parents, name, email, authored_at, committed_at, message = record.split("\x00", 6)
