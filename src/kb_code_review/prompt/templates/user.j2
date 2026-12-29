@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ title | default("用户主页") }}</title>
+</head>
+<body>
+    <h1>{{ username }} 的主页</h1>
+    <p>年龄：{{ age | default("未知") }}</p>
+
+    {% if hobbies %}
+    <h2>爱好</h2>
+    <ul>
+        {% for h in hobbies %}
+        <li>{{ loop.index }}. {{ h }}</li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p>这个人很懒，没有填写爱好。</p>
+    {% endif %}
+</body>
+</html>

@@ -1,0 +1,13 @@
+server {
+    listen {{ listen_port | default(80) }};
+    server_name {{ server_name }};
+
+{% if ssl_enabled %}
+    ssl_certificate     {{ cert_path }};
+    ssl_certificate_key {{ key_path }};
+{% endif %}
+
+    location / {
+        proxy_pass http://{{ upstream_host }}:{{ upstream_port }};
+    }
+}
